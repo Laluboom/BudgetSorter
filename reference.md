@@ -1,33 +1,34 @@
 # Reference — BudgetSorter
 
-_Last refreshed: 2026-10-30 — verdict: **PARK**_
+_Last refreshed: 2026-12-09 — verdict: **RETIRE**_
 
 ## Purpose
 Intended: sort personal spending into categories from two sources — Revolut CSV exports and
 photographed receipts (OCR.space) — then summarise and forecast. Actual: two overlapping
 statement-summary scripts and a four-file receipt-OCR experiment. **Nothing categorises
-anything.** The "sorter" in BudgetSorter does not exist.
+anything.** The "sorter" in BudgetSorter was never written.
 
-## Why PARK, not REVIVE
-1. **The statement half is redundant with its own data source.** Input is a Revolut export,
-   and the Revolut app already shows category breakdowns, merchant totals and monthly trend.
-   `csv_statement_analysis.py` + `Plot_csv.py` (~210 lines) rebuild a free feature.
-2. **The receipt half is the only novel part** — no bank gives you line items — and it is in
-   the worst shape: one regex parser copied into two files, an extractor reading a key the API
-   never returns, an unrelated OpenCV experiment, no input images, demo API key.
-3. **No human has committed here since 2026-05-30.** All five later commits are automation.
-4. The last review's unblocking task — commit a runnable fixture — landed 2026-09-22 and was
-   never used. Run on it, the pipeline forecasts *negative* spending.
-
-**What would have to be true to start:** a recurring need for item-level spend data Revolut
-cannot answer, plus real receipt photos and an OCR path (paid OCR.space key or local Tesseract)
-committed as fixtures. Until then: a solved problem bolted to an unstaffed hard one.
+## Why RETIRE (was PARK on 2026-10-30)
+1. **Six months without a human.** Last human-authored commit `4892a79`, 2026-05-30.
+   Everything after is automation — sync bot, two daily reviews, two doer runs. Both doer
+   runs delivered their unblocking task and neither was followed by any human change.
+2. **The salvageable half's approach is obsolete.** Receipt line-item extraction was always
+   the only novel part. But `Recipt_Budget/OCR_Parsing.py:45-107` implements it as a regex
+   ladder — decimal-at-end-of-line for prices, a hand-maintained `ignore_keywords` list,
+   largest-number-near-"total" wins. A vision model does this in one call from the photo.
+   The code is not the asset; the one-sentence idea is, and that does not need a repo.
+3. **The statement half duplicates its own data source.** Input is a Revolut export, and the
+   Revolut app already shows merchant totals, categories and monthly trend.
+4. **Nothing to unblock.** 2026-09-22 said REVIVE and the blocker was "no runnable fixture";
+   that landed, unused. 2026-10-30 said PARK with a "what would have to be true" list; none
+   of it became true, and the park produced no activity for 40 days.
 
 ## Stack
 Python 3 — pandas, numpy, matplotlib, scikit-learn, requests, python-dotenv, opencv-python,
-google-generativeai. All unpinned (`requirements.txt`).
+google-generativeai. All unpinned (`requirements.txt`). Not executable in this environment:
+`pandas`/`sklearn` are not importable and `python3 -m venv` fails (no `ensurepip` on 3.14.4).
 
-## Entry Points
+## Entry Points (for the record; do not expect correct output)
 ```bash
 pip install -r requirements.txt
 python3 csv_statement_analysis.py     # summary + 3-month forecast + blocking plt.show()
@@ -35,31 +36,37 @@ python3 Plot_csv.py                   # plots only; no main(), runs on import
 # BUDGETSORTER_STATEMENT_CSV=/path/to/export.csv overrides the committed sample
 cd Recipt_Budget && python3 OCR_Parsing.py   # needs receipt .jpegs not present in the repo
 ```
-Note: `pandas`/`sklearn` are not importable in this environment and `python3 -m venv` fails
-(`ensurepip` missing on python3.14), so the code still cannot be executed here.
 
-## Files
-- `csv_statement_analysis.py` — load/filter, monthly+weekly breakdown, LinearRegression
+## Files — 593 lines, over half duplicate or dead
+- `csv_statement_analysis.py` (128) — load/filter, monthly+weekly breakdown, LinearRegression
   forecast, dead `run_ai_model()` Gemini helper at `:118-123`
-- `Plot_csv.py` — plotting-only variant of the same analysis, entirely at module level
-- `sample_statement.csv` — 15-row synthetic Revolut export (added 2026-09-22, never used)
-- `Recipt_Budget/OCR_Parsing.py` — OCR.space upload → regex parse → `receipt_log.csv`;
-  `trial.py` is a near-duplicate plus a response cache
-- `Recipt_Budget/main.py` — OCR JSON extractor; reads a key OCR.space does not return.
-  `img_crp.py` — unrelated Harris-corner experiment on a missing image
-- No `README.md`.
+- `Plot_csv.py` (83) — plotting-only variant of the same analysis, entirely at module level
+- `sample_statement.csv` — 15-row synthetic Revolut export (added 2026-09-22, never used).
+  **Worth salvaging.**
+- `Recipt_Budget/OCR_Parsing.py` (149) — OCR.space upload → regex parse → `receipt_log.csv`
+- `Recipt_Budget/trial.py` (151) — near-duplicate of the above, plus a JSON response cache
+- `Recipt_Budget/main.py` (54) — has never produced output (see below)
+- `Recipt_Budget/img_crp.py` (28) — unrelated Harris-corner experiment on a missing image
+- `README.md` — still says "parked as of 2026-10-30"; `todo.md` task 1 fixes that
 
 ## Confirmed Issues
-Full detail with line numbers in `todo.md`. Headlines, replayed over `sample_statement.csv`:
+Re-verified today by replaying the pipeline's arithmetic over `sample_statement.csv` with
+stdlib `csv` (not carried over from the previous review):
 `Plot_csv.py:23` prints "Total Spent: £7129.69" where real debit spend is £370.31;
-`csv_statement_analysis.py:44` counts the three £2500 income rows as spend, so `:103-104`
-prints £34.07, −£735.33, −£1504.73 as *predicted spending*; `:67-69` labels the forecast one
-month early; `:17-31` group by merchant while calling it "category". In `Recipt_Budget/`,
-`OCR_Parsing.py:118` and `trial.py:119` write different headers to one `receipt_log.csv`.
-Every file here does I/O at import, so nothing is importable or testable.
+`csv_statement_analysis.py:44` `.abs()`-es Amount and the filter at `:46` misses salary, so
+the three £2500 TOPUP rows count as spend — monthly totals 2587.69/2628.08/2573.24/41.30,
+slope −769.40, and `:103-104` prints £34.07, −£735.33, −£1504.73 as *predicted spending*;
+`:67-69` labels the forecast a month early; `:17-31` group by `Description` (9 distinct
+merchants in 15 rows) while calling the result a category.
+`Recipt_Budget/main.py:28` reads `ParsedResults_3`, a key OCR.space does not return.
+`OCR_Parsing.py:118` and `trial.py:119` write different headers to one `receipt_log.csv`;
+`OCR_Parsing.py:125` writes the literal `"VARIES"` where per-item price belongs.
+These are **not** being fixed — they are the evidence this code was never run.
 
 ## Security Notes
-- `.env`, bank exports, receipt images and generated logs stay uncommitted; `.gitignore:29-30`
-  ignores `*.csv` with a narrow negation for `sample_statement.csv` only. Keep it narrow.
-- `Recipt_Budget/OCR_Parsing.py:11` and `trial.py:11` fall back to the OCR.space `"helloworld"`
-  demo key when `OCR_SPACE_API_KEY` is unset.
+- History is clean: the only data files ever committed are `sample_statement.csv` and an
+  early `last_run.json`. No bank exports, no receipt images, no `.env`.
+- `.gitignore:25-45` is why — blanket `*.csv`/`*.jpeg`/`*.xlsx`/`*.db` with one narrow
+  negation at `:30`. **Worth salvaging.**
+- `Recipt_Budget/OCR_Parsing.py:11` and `trial.py:11` fall back to the OCR.space
+  `"helloworld"` demo key when `OCR_SPACE_API_KEY` is unset.
