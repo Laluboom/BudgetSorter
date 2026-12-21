@@ -13,8 +13,10 @@ Two halves, uneven value:
   per-item spend. No bank statement gives you that — this is the only novel part of
   the project, and the only piece worth salvaging if this is ever picked back up.
 
-**Status: parked as of 2026-10-30.** See `reference.md` for the full verdict and
-`todo.md` for the open (non-roadmap) cleanup items.
+**Status: retired as of 2026-12-21.** No human-authored commit since `4892a79`
+(2026-05-30), and the OCR-then-regex receipt parsing this repo exists to implement
+has been superseded by single-call vision-model extraction. See `reference.md` for
+the full verdict and `todo.md` for the open (non-roadmap) cleanup items.
 
 ## Running it
 

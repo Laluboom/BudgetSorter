@@ -30,7 +30,7 @@ README flip must land and push before the archive.
 
 ---
 
-### 1. `[QUICK WIN ~15min]` `[DOCS]` Flip the README from parked to retired
+### 1. `[DONE 2026-12-21]` `[DOCS]` Flip the README from parked to retired
 
 `README.md:16-17` reads **"Status: parked as of 2026-10-30."** Change it to retired as of
 2026-12-21 and add one line of reason: no human-authored commit since `4892a79`
