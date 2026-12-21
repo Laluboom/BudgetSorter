@@ -1,82 +1,68 @@
-# BudgetSorter — daily review, 2026-12-09
+# BudgetSorter — daily review, 2026-12-21
 
-**Verdict: RETIRE.** Previous two reviews said REVIVE (2026-09-22) then PARK (2026-10-30).
-This one closes it.
+**Verdict: RETIRE** (held from 2026-12-09). No browser check — this is a pair of Python
+scripts, nothing to serve.
 
 ## What I looked at
 
-All six Python files end to end — `csv_statement_analysis.py`, `Plot_csv.py`, and the four
-in `Recipt_Budget/` — plus `sample_statement.csv`, `README.md`, `requirements.txt`,
-`.gitignore`, `.env.example`, the previous `last_run.json`, full `git log` with authors, and
-`_INDEX.md:53-64` for the tier framing. Not a web project, so no browser check.
-
-`pandas` and `sklearn` are not importable here and `python3 -m venv` fails (no `ensurepip`
-on 3.14.4), so I could not execute the scripts. Instead I replayed their arithmetic over the
-committed fixture with stdlib `csv` and reproduced every number independently rather than
-trusting the last review's figures.
+All six Python files, `README.md`, `requirements.txt`, `.gitignore`, `.env.example`, the
+three prior reviews' notes, and the full commit history with authorship. I also read three
+things outside the repo to check whether the last review's wind-down had actually started:
+`_INDEX.md:58`, `_agents/IDEAS.md`, and `_agents/config.json`.
 
 ## What I found
 
-The bugs are real and I reconfirmed them. `Plot_csv.py:23` prints "Total Spent: £7129.69"
-against £370.31 of actual debit spend, because it sums the Amount column unsigned and the
-fixture contains three £2500 salary credits. `csv_statement_analysis.py:44` has the mirror
-bug — `.abs()` on Amount, with an exclusion list at `:46` that filters friend transfers but
-not salary — so the regression at `:60-61` fits a slope of −769.40 and `:103-104` prints
-£34.07, −£735.33, −£1504.73 as *predicted spending*. The forecast is also labelled a month
-early (`:67-69` month-ends from the last observed month while `:63-65` forecasts n, n+1, n+2).
-Both of the only user-facing numbers this project produces are wrong by more than an order
-of magnitude — which is mostly interesting as proof that nobody has ever run it.
+The last review set a RETIRE verdict and wrote four wind-down tasks. **Twelve days later,
+none of the four have been executed.** I checked each one rather than assuming:
+`README.md:16` still says "parked as of 2026-10-30"; the folder is still in
+`04_early_stage_and_ideas` and `_INDEX.md:58` still calls this repo "Most developed";
+`_agents/IDEAS.md` has no mention of BudgetSorter, receipts, or the vision-model finding;
+and the rotation selected this repo again today. The only commit since is `20be885` — that
+review's own notes. `sample_statement.csv`, nominated for salvage twice now, still exists at
+exactly one path.
 
-But the bug list is not why I am retiring it, and I deliberately did not carry it into
-`todo.md` as work. Three other things decide it.
+The useful part is *why*. Three of the four tasks write outside this repository — GitHub repo
+settings, the parent directory, `_INDEX.md`, `_agents/IDEAS.md`, the salvage destination. The
+doer runs with its working directory set to the repo (`_agents/doer.py:544`), and this review
+agent is hard-scoped to the repo path; an `ls` of `_agents/` was refused outright this run. So
+the only wind-down task any automation here can complete is the README flip. The retirement is
+not stalled on judgement — it was decided — it is stalled because nothing in the loop has the
+reach to finish it. It needs one human at a shell for about ten minutes.
 
-First, the stall is now structural. The last human-authored commit is `4892a79` from
-2026-05-30 — over six months. Every commit since is automation: the LaluPi sync bot, two
-review-note commits, two doer commits. Both doer runs did their job. The 2026-09-22 review
-said the blocker was the missing fixture; the fixture landed and was never used. The
-2026-10-30 review said PARK with a "what would have to be true" list; none of it became
-true. That review also set `next_review` to 2026-11-09, the rotation skipped it, and nothing
-broke in the month since.
+I also closed an open question the last two reviews left hanging. Both asked whether removing
+the repo from the rotation needed a separate step beyond moving the folder. It doesn't:
+`_agents/config.json` has no per-repo skip or exclude key and no BudgetSorter entry at all —
+selection enumerates the tier directories. The move *is* the mechanism, which collapses four
+tasks into three real ones. Worth noting alongside that: the 2026-12-09 run set `next_review`
+to 2026-12-19 and the rotation fired on the 21st, so that field doesn't drive scheduling
+either.
 
-Second — and this is the new fact — the salvage argument no longer holds. Every review so
-far has protected `Recipt_Budget/` as "the only novel part," because no bank export gives
-you line items. True. But read what the implementation actually is: `OCR_Parsing.py:45-107`
-is a regex ladder — prices must be a decimal at end of line (`:59`), a hand-maintained
-`ignore_keywords` list (`:66`), and the grand total is the largest number on any line
-containing the word "total" (`:90-93`). That is precisely the work a vision model now does
-in one call directly from the photo. So the ~150 lines everyone has been preserving are the
-part you would throw away first. The asset was never the code; it is one sentence of intent,
-and a sentence does not need a repository.
+One correction to the tier's own framing. `_INDEX.md:58` is currently the strongest argument
+against retiring this repo and it is wrong. Of 593 lines across six files, `trial.py` (151)
+near-duplicates `OCR_Parsing.py`, `main.py` (54) has never produced output (it reads
+`ParsedResults_3` at `:28`, a key OCR.space does not return), `img_crp.py` (28) is an
+unrelated Harris-corner experiment on a missing image, and `Plot_csv.py` (83) overlaps
+`csv_statement_analysis.py`. It is the biggest repo in the tier the way a stack of photocopies
+is a long document.
 
-Third, the size argument is an artifact. `_INDEX.md:58` calls BudgetSorter the most developed
-repo in the tier at 587 LOC. I counted 593 across six files: `trial.py` (151) is a
-near-duplicate of `OCR_Parsing.py`, `main.py` (54) reads `ParsedResults_3` — a key OCR.space
-does not return, so it has never produced output — `img_crp.py` (28) is an unrelated
-Harris-corner experiment on a missing image, and `Plot_csv.py` (83) overlaps
-`csv_statement_analysis.py`. Over half the line count is duplicate, dead, or redundant.
+In fairness to the code: `Recipt_Budget/` is genuinely hand-written, not scaffolding — all four
+files landed in the initial commit at 372 lines. That is why the receipt half kept getting
+called "the only novel part." But the implementation is a regex ladder over OCR text
+(`OCR_Parsing.py:45-107`: decimal-at-end-of-line prices, a hand-maintained `ignore_keywords`
+list, largest-number-near-"total" wins), and that approach is superseded by a single
+vision-model call on the photo. The idea survives; the code doesn't.
 
-One genuinely good thing: the history is clean. `git log --all --diff-filter=A` over
-`*.csv`, `*.jpeg`, `*.png` and `*.json` shows only `sample_statement.csv` and an early
-`last_run.json` — no bank exports, no receipt images, no `.env`. That is `.gitignore:25-45`
-doing its job, and it means archiving is safe.
+## What I'm proposing
 
-## What I am proposing
+Three wind-down tasks plus the archive, ranked, with the README flip as the quick win because
+it is both the cheapest and the only one automation can land. Tasks 1 and 4 now carry an
+explicit ordering constraint the last list left implicit — an archived GitHub repo cannot be
+edited, so the README must push before `gh repo archive` runs.
 
-Four wind-down tasks, no code fixes. The quick win is flipping `README.md:16-17` from
-"parked as of 2026-10-30" to retired, done first and alone, because once the folder moves
-and GitHub shows an archive banner the README is the only place a human — or the next
-automated reviewer, which will not read `last_run.json` — learns why rather than just that.
+I did not carry the bug list forward again. The forecast really does print −£735.33 and
+`Plot_csv.py` really does report £7129.69 against £370.31 of actual spend; both stay recorded
+in `reference.md` as evidence the code was never executed. Fixing them would be work spent
+making a retired tool slightly less wrong.
 
-Then: salvage exactly three things before anything moves. `sample_statement.csv`, which has
-the real Revolut export header and correct sign conventions and is a fixture any future
-bank-CSV work would otherwise hand-write again. The `.gitignore:25-45` finance block, which
-is the reason this history is clean and is worth reusing verbatim. And one line in
-`_agents/IDEAS.md` carrying the idea plus both findings — do it as a vision-model call, and
-don't rebuild the statement half, since Revolut's own app already shows it.
-
-Then archive on GitHub (checking visibility first, since an archived repo cannot be edited),
-move the folder out of `04_early_stage_and_ideas`, and fix `_INDEX.md:58`. Finally, take it
-out of the daily rotation — the 2026-10-30 run already recommended exactly that in its
-`next_review_note` and was ignored, because a note in a JSON file is not a mechanism. This
-run and that one both spent their budget re-deriving the same five bugs in code nobody
-intends to execute.
+I could not confirm the GitHub archive state or the repo's visibility — the `gh repo view`
+call was declined by the permission gate, so both are unknown rather than "not done."
